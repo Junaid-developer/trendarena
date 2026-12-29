@@ -7,6 +7,7 @@ export interface SeoParams {
   ogType?: 'website' | 'article';
   ogImage?: string;
   jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
+  noindex?: boolean;
 }
 
 function setMeta(attr: 'name' | 'property', key: string, content: string): void {
@@ -26,6 +27,7 @@ export function usePageSeo({
   ogType = 'website',
   ogImage,
   jsonLd,
+  noindex = false,
 }: SeoParams): void {
   useEffect(() => {
     document.title = title;
@@ -35,6 +37,7 @@ export function usePageSeo({
     setMeta('property', 'og:type', ogType);
     setMeta('name', 'twitter:title', title);
     setMeta('name', 'twitter:description', description);
+    setMeta('name', 'robots', noindex ? 'noindex, nofollow' : 'index, follow');
 
     const origin = window.location.origin;
     const canonicalUrl = `${origin}${canonicalPath ?? window.location.pathname}`;
@@ -65,5 +68,5 @@ export function usePageSeo({
       script.textContent = JSON.stringify(jsonLd);
       document.head.appendChild(script);
     }
-  }, [title, description, canonicalPath, ogType, ogImage, jsonLd]);
+  }, [title, description, canonicalPath, ogType, ogImage, jsonLd, noindex]);
 }
