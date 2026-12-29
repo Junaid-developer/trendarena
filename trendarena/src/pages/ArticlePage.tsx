@@ -326,7 +326,7 @@ export function ArticlePage({ slug, adConfig }: ArticlePageProps) {
               <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
                 Reader questions and AI-assisted analysis will be available after the secure analysis service is configured.
               </p>
-            </section>  </section>
+            </section>
           </article>
 
           {/* Sidebar */}
