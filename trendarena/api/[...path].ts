@@ -18,7 +18,7 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
 
   const url = new URL(req.url || '/', 'https://trendarena.invalid');
-  const pathname = url.pathname.replace(/\\/+$/, '') || '/';
+  const pathname = url.pathname.replace(/\/+$/, '') || '/';
   const method = req.method || 'GET';
 
   if (method === 'GET' && pathname === '/api/articles') {
@@ -44,7 +44,7 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(200).json({ articles, total: articles.length });
   }
 
-  const articleMatch = pathname.match(/^\\/api\\/articles\\/([^/]+)$/);
+  const articleMatch = pathname.match(/^\/api\/articles\/([^/]+)$/);
   if (method === 'GET' && articleMatch) {
     const slug = decodeURIComponent(articleMatch[1]);
     const article = SEED_ARTICLES.find((a) => a.slug === slug && a.status === 'published');
