@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, Share2, Send, Loader2 } from 'lucide-react';
+import { Check, Share2 } from 'lucide-react';
 import { FORMAT_LABELS, getCategoryBySlug } from '../shared/categories.ts';
 import type { AdConfig, Article } from '../shared/types.ts';
 import { usePageSeo } from '../lib/seo.ts';
@@ -23,19 +23,11 @@ export function ArticlePage({ slug, adConfig }: ArticlePageProps) {
   const [copied, setCopied] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
 
-  // Reader Deep Analysis Q&A (powered by server-side Gemini)
-  const [question, setQuestion] = useState('');
-  const [aiAnswer, setAiAnswer] = useState<string | null>(null);
-  const [aiError, setAiError] = useState<string | null>(null);
-  const [aiLoading, setAiLoading] = useState(false);
 
   useEffect(() => {
     let active = true;
     setLoading(true);
     setError(null);
-    setAiAnswer(null);
-    setAiError(null);
-    setQuestion('');
 
     fetch(`/api/articles/${encodeURIComponent(slug)}`)
       .then(async (res) => {
@@ -134,35 +126,6 @@ export function ArticlePage({ slug, adConfig }: ArticlePageProps) {
       setTimeout(() => setCopied(false), 2000);
     } catch {
       setCopied(false);
-    }
-  };
-
-  const handleAskAnalysis = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!article || question.trim().length < 5) return;
-    setAiLoading(true);
-    setAiError(null);
-    setAiAnswer(null);
-    try {
-      const res = await fetch('/api/ai/analyze', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          question: question.trim(),
-          articleTitle: article.title,
-          articleContext: article.excerpt + ' ' + article.content.slice(0, 2).join(' '),
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setAiError(data.error || 'Could not generate editorial analysis.');
-      } else {
-        setAiAnswer(data.answer);
-      }
-    } catch {
-      setAiError('Network error while contacting the editorial analyst.');
-    } finally {
-      setAiLoading(false);
     }
   };
 
@@ -347,7 +310,6 @@ export function ArticlePage({ slug, adConfig }: ArticlePageProps) {
               </div>
             )}
 
-            {/* Editorial Analytical Q&A (Server-side Gemini) */}
             <section
               aria-labelledby="analysis-heading"
               className="mt-10 rounded-sm border border-slate-200 bg-white p-6"
@@ -359,49 +321,12 @@ export function ArticlePage({ slug, adConfig }: ArticlePageProps) {
                 id="analysis-heading"
                 className="font-display mt-1 text-2xl font-semibold text-[#0B1B36]"
               >
-                Ask for Deeper Analysis
+                Deeper Analysis
               </h2>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
-                Submit a complex question about this sport, tournament structure, or industry topic to receive structured background context.
+                Reader questions and AI-assisted analysis will be available after the secure analysis service is configured.
               </p>
-              <form onSubmit={handleAskAnalysis} className="mt-4 flex flex-col gap-3 sm:flex-row">
-                <input
-                  type="text"
-                  value={question}
-                  onChange={(e) => setQuestion(e.target.value)}
-                  placeholder="Example: How does midweek fixture rotation affect pressing tactics?"
-                  maxLength={600}
-                  className="flex-1 rounded-sm border border-slate-300 px-3.5 py-2.5 text-sm text-[#0B1B36] focus:border-[#1D4ED8] focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  disabled={aiLoading || question.trim().length < 5}
-                  className="inline-flex items-center justify-center gap-2 rounded-sm bg-[#0B1B36] px-5 py-2.5 text-xs font-semibold text-white whitespace-nowrap hover:bg-[#1D4ED8] disabled:opacity-50 cursor-pointer"
-                >
-                  {aiLoading ? (
-                    <>
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                      Analyzing...
-                    </>
-                  ) : (
-                    <>
-                      <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                      Ask Analyst
-                    </>
-                  )}
-                </button>
-              </form>
-              {aiError && (
-                <p role="alert" className="mt-3 text-xs font-medium text-[#EA580C]">
-                  {aiError}
-                </p>
-              )}
-              {aiAnswer && (
-                <div className="mt-4 border-t border-slate-200 pt-4 text-sm leading-relaxed text-slate-800 whitespace-pre-line">
-                  {aiAnswer}
-                </div>
-              )}
-            </section>
+            </section>  </section>
           </article>
 
           {/* Sidebar */}
