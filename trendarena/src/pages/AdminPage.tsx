@@ -96,6 +96,7 @@ export function AdminPage({ onContentChange }: AdminPageProps) {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
   const [authLoading, setAuthLoading] = useState(false);
+  const [cmsUnavailable, setCmsUnavailable] = useState(false);
 
   const [tab, setTab] = useState<AdminTab>('articles');
   const [articles, setArticles] = useState<Article[]>([]);
@@ -118,10 +119,24 @@ export function AdminPage({ onContentChange }: AdminPageProps) {
   };
 
   useEffect(() => {
+    let active = true;
     fetch('/api/auth/status')
-      .then((res) => res.json())
-      .then((data: AdminAuthStatus) => setAuthStatus(data))
-      .catch(() => setAuthError('Could not check admin status.'));
+      .then(async (res) => {
+        const data = await res.json();
+        if (!active) return;
+        if (!res.ok) {
+          setCmsUnavailable(true);
+          setAuthError(data.error || 'The CMS backend is not configured for this deployment.');
+          return;
+        }
+        setAuthStatus(data as AdminAuthStatus);
+      })
+      .catch(() => {
+        if (active) setAuthError('Could not check admin status.');
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const authFetch = useCallback(
@@ -420,6 +435,42 @@ export function AdminPage({ onContentChange }: AdminPageProps) {
       setSavingAds(false);
     }
   };
+
+  // Do not present a misleading login/setup form when the serverless backend
+  // has intentionally disabled auth because durable database/session storage is absent.
+  if (cmsUnavailable) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-16 sm:px-6">
+        <div className="rounded-sm border border-amber-200 bg-white p-7 sm:p-8">
+          <div className="flex items-center gap-2 text-[#EA580C]">
+            <Lock className="h-5 w-5" aria-hidden="true" />
+            <span className="font-mono-tabular text-xs font-semibold tracking-wider">
+              CMS SETUP REQUIRED
+            </span>
+          </div>
+          <h1 className="font-display mt-3 text-3xl font-semibold text-[#0B1B36]">
+            Admin CMS is not connected yet
+          </h1>
+          <p className="mt-3 text-sm leading-relaxed text-slate-600">
+            The public website is running, but secure CMS login and content changes are paused on this deployment.
+            TrendArena needs a persistent database and secure session storage before admin access can be enabled.
+            No password or article changes have been saved.
+          </p>
+          {authError && (
+            <p role="status" className="mt-4 rounded-sm bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
+              {authError}
+            </p>
+          )}
+          <a
+            href="/"
+            className="mt-6 inline-flex rounded-sm bg-[#0B1B36] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#1D4ED8]"
+          >
+            Return to TrendArena
+          </a>
+        </div>
+      </div>
+    );
+  }
 
   // Unauthenticated View (First-run Setup OR Login)
   if (!token) {

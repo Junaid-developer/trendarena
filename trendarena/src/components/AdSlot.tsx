@@ -1,5 +1,4 @@
 import type { AdConfig, AdPlacementId } from '../shared/types.ts';
-import { Link } from '../lib/router.tsx';
 
 interface AdSlotProps {
   placementId: AdPlacementId;
@@ -49,10 +48,10 @@ export function AdSlot({ placementId, adConfig, className = '' }: AdSlotProps) {
   const fallback = SLOT_DEFAULTS[placementId];
   const networkLabel =
     slot?.network === 'adsterra'
-      ? 'Adsterra Ready'
+      ? 'Adsterra Slot Reserved'
       : slot?.network === 'monetag'
-        ? 'Monetag Ready'
-        : 'Adsterra / Monetag Ready';
+        ? 'Monetag Slot Reserved'
+        : 'Advertising Slot Reserved';
 
   // Safe integration placeholder: never injects fabricated IDs or fake impressions.
   // Genuine scripts load only after publisher approval and environment/server deployment.
@@ -74,12 +73,7 @@ export function AdSlot({ placementId, adConfig, className = '' }: AdSlotProps) {
         <p className="mt-1 max-w-md text-[11px] leading-relaxed text-slate-500">
           {slot?.zoneIdPlaceholder
             ? `Configured reference: ${slot.zoneIdPlaceholder}. Live script loads only after network approval.`
-            : 'Placeholder reserved for approved publisher scripts. '}
-          {!slot?.zoneIdPlaceholder && (
-            <Link to="/admin" className="text-[#1D4ED8] underline underline-offset-2 hover:text-[#EA580C]">
-              Manage placements
-            </Link>
-          )}
+            : 'No live advertisement is running. Add an approved publisher tag after advertising approval and CMS storage setup.'}
         </p>
       </div>
     </aside>

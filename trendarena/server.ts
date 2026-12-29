@@ -35,9 +35,12 @@ const DATA_DIR = path.resolve(__dirname, 'data');
 const STORE_PATH = path.resolve(DATA_DIR, 'store.json');
 const UPLOAD_DIR = path.resolve(DATA_DIR, 'uploads');
 
-// Ensure data directories exist
-fs.mkdirSync(DATA_DIR, { recursive: true });
-fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+// Vercel functions have an ephemeral, read-only deployment filesystem.
+// Local development keeps the JSON store; Vercel serves seeded read-only content.
+if (!process.env.VERCEL) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+}
 
 // Server-only Gemini client (never exposed to browser)
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY?.trim() || '';
@@ -87,11 +90,14 @@ function loadStore(): StoredData {
     messages: [],
     adminPasswordHash: null,
   };
-  saveStore(initial);
+  if (!process.env.VERCEL) saveStore(initial);
   return initial;
 }
 
 function saveStore(data: StoredData): void {
+  if (process.env.VERCEL) {
+    throw new Error('Persistent storage is not configured for this deployment.');
+  }
   const tmpPath = `${STORE_PATH}.${crypto.randomUUID()}.tmp`;
   fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2), 'utf-8');
   fs.renameSync(tmpPath, STORE_PATH);
@@ -270,6 +276,21 @@ function detectImageExtension(buffer: Buffer): '.png' | '.jpg' | '.webp' | '.gif
 const app = express();
 app.disable('x-powered-by');
 app.use(express.json({ limit: '8mb' }));
+
+// Until a durable database is connected, keep the Vercel deployment read-only.
+// AI analysis remains available when its server-side key is configured.
+app.use((req, res, next) => {
+  if (
+    process.env.VERCEL &&
+    ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) &&
+    req.path !== '/api/ai/analyze'
+  ) {
+    return res.status(503).json({
+      error: 'This feature is temporarily unavailable until persistent storage is configured.',
+    });
+  }
+  return next();
+});
 
 // Security headers (iframe-compatible)
 app.use((_req, res, next) => {
@@ -990,6 +1011,8 @@ function injectSeoMetadata(html: string, reqPath: string, baseUrl: string): stri
   return out;
 }
 
+export default app;
+
 async function startServer() {
   if (!IS_PROD) {
     const { createServer: createViteServer } = await import('vite');
@@ -1033,7 +1056,9 @@ async function startServer() {
   });
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start TrendArena server:', err);
-  process.exit(1);
-});
+if (!process.env.VERCEL) {
+  startServer().catch((err) => {
+    console.error('Failed to start TrendArena server:', err);
+    process.exit(1);
+  });
+}

@@ -85,7 +85,7 @@ export function Footer() {
 
         <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-white/10 pt-6 text-xs text-slate-400 sm:flex-row sm:items-center">
           <p>© {year} TrendArena Media. Sample articles are clearly labeled for demonstration.</p>
-          <p>Structured for global SEO and approved Adsterra &amp; Monetag monetization.</p>
+          <p>Prepared for global SEO and future approved Adsterra &amp; Monetag integrations.</p>
         </div>
       </div>
     </footer>
