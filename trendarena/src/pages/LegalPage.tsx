@@ -1,5 +1,3 @@
-import { useState } from 'react';
-import { CheckCircle2 } from 'lucide-react';
 import { usePageSeo } from '../lib/seo.ts';
 import { LEGAL_PAGES } from '../shared/categories.ts';
 import { Link } from '../lib/router.tsx';
@@ -77,7 +75,7 @@ const POLICIES: Record<Exclude<LegalSlug, 'contact'>, PolicyContent> = {
       {
         heading: 'Information You Provide',
         paragraphs: [
-          'When you subscribe to the TrendArena editorial digest or submit an inquiry through the Contact Us form, we store the information you intentionally submit (such as your email address, name, and message) strictly to deliver digests or respond to your request.',
+          'The newsletter signup and Contact Us submission features are currently disabled. TrendArena does not collect email addresses or contact messages through those forms at this time. If these features are enabled later, this policy will be updated before collection begins.',
         ],
       },
       {
@@ -89,7 +87,7 @@ const POLICIES: Record<Exclude<LegalSlug, 'contact'>, PolicyContent> = {
       {
         heading: 'Security & Data Requests',
         paragraphs: [
-          'Administrative tools and reader submissions are protected behind authenticated server endpoints. Readers may request removal of newsletter subscriptions or contact submissions through the Contact Us page.',
+          'The public website currently does not accept newsletter subscriptions or contact submissions. Administrative and publishing features remain unavailable until persistent storage and secure authentication are configured.',
         ],
       },
     ],
@@ -155,7 +153,7 @@ const POLICIES: Record<Exclude<LegalSlug, 'contact'>, PolicyContent> = {
       {
         heading: 'Essential Operation',
         paragraphs: [
-          'TrendArena keeps public browsing lightweight and minimizes unnecessary browser storage. Administrator authentication tokens are held strictly in volatile memory during active CMS sessions and cleared automatically when signing out or refreshing.',
+          'TrendArena keeps public browsing lightweight and does not currently provide a public account, newsletter signup, or contact-submission feature. Essential browser and hosting technologies may still process technical data required to deliver the website.',
         ],
       },
       {
@@ -169,18 +167,11 @@ const POLICIES: Record<Exclude<LegalSlug, 'contact'>, PolicyContent> = {
 };
 
 export function LegalPage({ slug }: { slug: LegalSlug }) {
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [subject, setSubject] = useState('');
-  const [message, setMessage] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [feedback, setFeedback] = useState<{ type: 'ok' | 'error'; text: string } | null>(null);
-
   const isContact = slug === 'contact';
   const policy = !isContact ? POLICIES[slug] : null;
   const pageTitle = isContact ? 'Contact Us – TrendArena' : `${policy?.title} – TrendArena`;
   const pageDesc = isContact
-    ? 'Contact the TrendArena editorial desk regarding story pitches, corrections, partnerships, or advertising inquiries.'
+    ? 'Contact submissions are temporarily unavailable while a secure delivery service is being configured. Please check back later for editorial, correction, partnership, and advertising inquiries.'
     : policy?.summary || '';
 
   usePageSeo({
@@ -188,33 +179,6 @@ export function LegalPage({ slug }: { slug: LegalSlug }) {
     description: pageDesc,
     canonicalPath: `/${slug}`,
   });
-
-  const handleContactSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSubmitting(true);
-    setFeedback(null);
-    try {
-      const res = await fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, subject, message }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setFeedback({ type: 'error', text: data.error || 'Could not send message.' });
-      } else {
-        setFeedback({ type: 'ok', text: data.message || 'Message received.' });
-        setName('');
-        setEmail('');
-        setSubject('');
-        setMessage('');
-      }
-    } catch {
-      setFeedback({ type: 'error', text: 'Network error. Please try again.' });
-    } finally {
-      setSubmitting(false);
-    }
-  };
 
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 lg:px-8">
@@ -239,92 +203,11 @@ export function LegalPage({ slug }: { slug: LegalSlug }) {
             </p>
 
             {isContact ? (
-              <form onSubmit={handleContactSubmit} className="mt-8 space-y-5 border-t border-slate-200 pt-7">
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="contact-name" className="block text-xs font-semibold text-[#0B1B36]">
-                      Full Name
-                    </label>
-                    <input
-                      id="contact-name"
-                      type="text"
-                      required
-                      minLength={2}
-                      maxLength={100}
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      className="mt-1.5 w-full rounded-sm border border-slate-300 px-3.5 py-2.5 text-sm text-[#0B1B36] focus:border-[#1D4ED8] focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="contact-email" className="block text-xs font-semibold text-[#0B1B36]">
-                      Email Address
-                    </label>
-                    <input
-                      id="contact-email"
-                      type="email"
-                      required
-                      maxLength={160}
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="mt-1.5 w-full rounded-sm border border-slate-300 px-3.5 py-2.5 text-sm text-[#0B1B36] focus:border-[#1D4ED8] focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label htmlFor="contact-subject" className="block text-xs font-semibold text-[#0B1B36]">
-                    Subject
-                  </label>
-                  <input
-                    id="contact-subject"
-                    type="text"
-                    required
-                    minLength={3}
-                    maxLength={140}
-                    value={subject}
-                    onChange={(e) => setSubject(e.target.value)}
-                    placeholder="Editorial inquiry, correction, advertising partnership..."
-                    className="mt-1.5 w-full rounded-sm border border-slate-300 px-3.5 py-2.5 text-sm text-[#0B1B36] focus:border-[#1D4ED8] focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="contact-message" className="block text-xs font-semibold text-[#0B1B36]">
-                    Message
-                  </label>
-                  <textarea
-                    id="contact-message"
-                    required
-                    minLength={15}
-                    maxLength={3000}
-                    rows={6}
-                    value={message}
-                    onChange={(e) => setMessage(e.target.value)}
-                    className="mt-1.5 w-full rounded-sm border border-slate-300 px-3.5 py-2.5 text-sm text-[#0B1B36] focus:border-[#1D4ED8] focus:outline-none"
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="rounded-sm bg-[#0B1B36] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#1D4ED8] disabled:opacity-60 cursor-pointer"
-                >
-                  {submitting ? 'Sending...' : 'Send Message'}
-                </button>
-
-                {feedback && (
-                  <p
-                    role="status"
-                    className={`flex items-center gap-2 text-xs font-medium ${
-                      feedback.type === 'ok' ? 'text-emerald-700' : 'text-[#EA580C]'
-                    }`}
-                  >
-                    {feedback.type === 'ok' && <CheckCircle2 className="h-4 w-4 shrink-0" />}
-                    <span>{feedback.text}</span>
-                  </p>
-                )}
-              </form>
+              <div className="mt-8 border-t border-slate-200 pt-7">
+                <p className="rounded-sm border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-700">
+                  Our contact form is temporarily unavailable. We will publish a monitored contact channel here once secure message delivery is configured. No message is collected or stored through this page at present.
+                </p>
+              </div>
             ) : (
               <div className="mt-8 space-y-7 border-t border-slate-200 pt-7">
                 {policy?.sections.map((sec) => (
