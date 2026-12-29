@@ -81,6 +81,7 @@ export function ArticlePage({ slug, adConfig }: ArticlePageProps) {
     description: article ? article.seoDescription || article.excerpt : 'Global sports and entertainment article on TrendArena.',
     canonicalPath: article ? `/article/${article.slug}` : `/article/${slug}`,
     ogType: 'article',
+    noindex: article ? article.isSample : true,
     ogImage: article?.imageUrl || undefined,
     jsonLd: article
       ? [
